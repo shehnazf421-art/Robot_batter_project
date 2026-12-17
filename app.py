@@ -11,7 +11,63 @@ st.set_page_config(
     layout="wide"
 )
 
-# Load trained model
+# Firebase Authentication
+import requests
+
+API_KEY = st.secrets["FIREBASE_API_KEY"]
+
+def signup(email, password):
+    url = f"https://identitytoolkit.googleapis.com/v1/accounts:signUp?key={API_KEY}"
+    data = {
+        "email": email,
+        "password": password,
+        "returnSecureToken": True
+    }
+    return requests.post(url, json=data)
+
+def login(email, password):
+    url = f"https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key={API_KEY}"
+    data = {
+        "email": email,
+        "password": password,
+        "returnSecureToken": True
+    }
+    return requests.post(url, json=data)
+
+
+# Login / Signup screen
+if "user" not in st.session_state:
+    st.session_state.user = None
+
+if st.session_state.user is None:
+
+    st.title("🔋 Robot Battery AI")
+    choice = st.radio("Select Option", ["Login", "Sign Up"])
+
+    email = st.text_input("Email")
+    password = st.text_input("Password", type="password")
+
+    if choice == "Sign Up":
+        if st.button("Create Account"):
+            response = signup(email, password)
+
+            if response.status_code == 200:
+                st.success("Account created! Please Login.")
+            else:
+                st.error("Signup failed. Please check your details.")
+
+    else:
+        if st.button("Login"):
+            response = login(email, password)
+
+            if response.status_code == 200:
+                st.session_state.user = response.json()
+                st.success("Login successful!")
+                st.rerun()
+            else:
+                st.error("Login failed. Check your email and password.")
+
+    st.stop()# Load trained model
 model = joblib.load("best_model.pkl")
 
 # Session history
@@ -48,6 +104,12 @@ div.stButton > button:hover {
 # Sidebar
 st.sidebar.title("🔋 ROBOT BATTERY AI")
 st.sidebar.caption("Intelligent Battery Monitoring")
+st.sidebar.write("Logged in as:")
+st.sidebar.write(st.session_state.user["email"])
+
+if st.sidebar.button("Logout"):
+    st.session_state.user = None
+    st.rerun()
 
 page = st.sidebar.radio(
     "NAVIGATION",
